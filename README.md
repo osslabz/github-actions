@@ -15,7 +15,7 @@ another organisation, nor from a public repository at all.
 | [package-prune](#package-prune) | composite action | `build.yml`, or a one-off cleanup from a checkout |
 | [release.yml](#release) | reusable workflow | the project's `release.yml` |
 | [dependabot-merge-on-build.yml](#dependabot-merge-on-build) | reusable workflow | the project's `dependabot-auto-merge.yml` |
-| [dependabot-auto-merge.yml](#dependabot-auto-merge) | reusable workflow | the project's `dependabot-auto-merge.yml`, before v1.7.0 |
+| [dependabot-auto-merge.yml](#dependabot-auto-merge) | reusable workflow | the project's `dependabot-auto-merge.yml`, in place of `dependabot-merge-on-build.yml` |
 
 Callers use `@v1`, a tag that moves with the latest `v1.x` (see [Releasing](#releasing)).
 
@@ -123,8 +123,8 @@ because where to publish is the caller's choice.
 cannot shadow the integration branch's coordinate in `~/.m2`.
 
 ```
-cd ../codelabz-user-management
-../osslabz/github-actions/snapshot-version/install-local.sh
+cd ../my-lib
+../github-actions/snapshot-version/install-local.sh
 ```
 
 On the integration branch that is a plain `mvn install`. On any other branch it rewrites the
@@ -134,17 +134,16 @@ the revert is in a trap and survives a failed install or a interrupted run.
 Without it, `mvn install` on a feature branch writes that build over `~/.m2`'s copy of the
 integration branch's snapshot, and every project depending on it compiles against the feature
 branch without saying so. `~/.m2` is per machine, so two machines sharing a checkout build
-different code from the same commit with no diff to explain it. That cost hodlfolio-v2 a
-morning in September 2026.
+different code from the same commit with no diff to explain it.
 
 A consuming project points at a branch build by naming the version in a property:
 
 ```xml
-<codelabz-user-management.version>0.1.0-SNAPSHOT</codelabz-user-management.version>
+<my-lib.version>0.1.0-SNAPSHOT</my-lib.version>
 ```
 
 ```
-mvn -Dcodelabz-user-management.version="$(../osslabz/github-actions/snapshot-version/install-local.sh --print --directory ../codelabz-user-management)" test
+mvn -Dmy-lib.version="$(../github-actions/snapshot-version/install-local.sh --print --directory ../my-lib)" test
 ```
 
 | Option | Default | |
@@ -486,7 +485,7 @@ The steps of the `release` job, and why each is there:
 | `concurrency: release` | A second dispatch waits for the first instead of racing it to the push. It then checks out the SHA `dev` was at when it was dispatched, not the first run's result, so it is the preflight's dev-moved check, not this alone, that refuses it. |
 | `guard-release-ref` | `workflow_dispatch` has no branch filter. A failing step, not a job `if`, which would report a mis-dispatch as a green skip. |
 | `checkout` | Full history and tags for the version policy and the preflight. No `ref`: maven-scm pushes to the branch checked out, which is `dev`. |
-| `preflight` | Refuses, before anything is tagged or published: `dev` at a different commit than this run checked out, which is what a second dispatch queued behind a completed one sees, since its checkout is pinned to its own dispatch time; a wrong `publish-target` or a missing secret; a malformed or taken `release-version`; nothing committed since the last tag but its next development version (a second dispatch would publish an identical patch release, which Central never deletes); a `main` that `dev` does not contain, or merge commits between them, which main's linear-history rule refuses. Such merges come from the old `--no-ff` flow; a repository admin fast-forwards `main` to `dev` once, past the rule, with the command the error prints. |
+| `preflight` | Refuses, before anything is tagged or published: `dev` at a different commit than this run checked out, which is what a second dispatch queued behind a completed one sees, since its checkout is pinned to its own dispatch time; a wrong `publish-target` or a missing secret; a malformed or taken `release-version`; nothing committed since the last tag but its next development version (a second dispatch would publish an identical patch release, which Central never deletes); a `main` that `dev` does not contain, or merge commits between them, which main's linear-history rule refuses. A repository admin fast-forwards `main` to `dev` once, past the rule, with the command the error prints. |
 | `setup-jdk` | JDK, Maven cache, the server credentials and the signing key in an isolated keyring. For GitHub Packages the server's password is the packages token, under a variable of its own: `GITHUB_TOKEN` stays the job's token, which a pom's scm URL hands to `release:perform`'s clone of a private repository. Central's origin is declared as in [build](#build). |
 | `configure-git-user` | The identity checkout documents for commits made with the built-in token. `git config` rather than an action: nothing third-party runs in the job that holds the keys and the token. |
 | `release-prepare-perform` | The profiles go on the command line, so `release:prepare`'s own `clean verify` builds javadoc and signs before anything is pushed. There is no separate build step: that `clean verify` is it. The project's `./mvnw` runs where there is one. |
@@ -628,9 +627,9 @@ the actions and the workflows alike.
 Then tag the commit and move `v1` to it. Both tags are annotated, like the existing ones:
 
 ```
-git tag -a v1.1.0 -m "v1.1.0" <sha>
-git tag -f -a v1 -m "v1 at v1.1.0" <sha>
-git push origin v1.1.0
+git tag -a v1.x.y -m "v1.x.y" <sha>
+git tag -f -a v1 -m "v1 at v1.x.y" <sha>
+git push origin v1.x.y
 git push --force origin v1
 ```
 
