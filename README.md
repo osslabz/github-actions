@@ -3,9 +3,9 @@
 [![License](https://img.shields.io/github/license/osslabz/github-actions)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/osslabz/github-actions/test.yml?branch=main&label=build&logo=git)](https://github.com/osslabz/github-actions/actions/workflows/test.yml)
 
-Shared CI for Maven projects across the owner's organisations: composite actions and reusable
-workflows. Public because a private repository's actions and workflows cannot be used from
-another organisation, nor from a public repository at all.
+Reusable GitHub Actions workflows and composite actions for Maven builds. They build, release and
+merge dependency updates. The repository is public because a private one's actions and workflows
+cannot be used from another organization or from a public repository.
 
 | | Kind | Used by |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ another organisation, nor from a public repository at all.
 | [package-prune](#package-prune) | composite action | `build.yml`, or a one-off cleanup from a checkout |
 | [release.yml](#release) | reusable workflow | the project's `release.yml` |
 | [dependabot-merge-on-build.yml](#dependabot-merge-on-build) | reusable workflow | the project's `dependabot-auto-merge.yml` |
-| [dependabot-auto-merge.yml](#dependabot-auto-merge) | reusable workflow | the project's `dependabot-auto-merge.yml`, in place of `dependabot-merge-on-build.yml` |
+| [dependabot-auto-merge.yml](#dependabot-auto-merge) | reusable workflow | the project's `dependabot-auto-merge.yml`, as an alternative to `dependabot-merge-on-build.yml` |
 
 Callers use `@v1`, a tag that moves with the latest `v1.x` (see [Releasing](#releasing)).
 
@@ -26,11 +26,13 @@ fast-forwards to the latest release tag. It keeps four files:
 
 - `.github/workflows/build-on-push.yml`, `.github/workflows/release.yml` and
   `.github/workflows/dependabot-auto-merge.yml`, a few lines each, calling the reusable
-  workflows. build-on-push runs on `push` to every branch but `main` and on
-  `workflow_dispatch`: the shared workflows find it by this file name, and the merge workflow
-  by its `name:` `build-on-push`. A project whose build `build.yml` does not cover keeps a
-  build-on-push of its own under that name and uses the composite actions directly.
+  workflows.
 - `.github/dependabot.yml`.
+
+build-on-push runs on `push` to every branch but `main` and on `workflow_dispatch`. The shared
+workflows find it by this file name, and the merge workflow by its `name:` `build-on-push`. A
+project whose build `build.yml` does not cover keeps a build-on-push of its own under that name
+and uses the composite actions directly.
 
 The pom carries maven-release-plugin with
 [conventional-commits-version-policy](https://github.com/nielsbasjes/conventional-commits-maven-release),
@@ -48,7 +50,9 @@ every other commit:
 Third-party and GitHub-owned actions are pinned by commit SHA with the version as a comment,
 here and in the projects, because a tag can be moved to other code. Dependabot keeps the pins
 current in one grouped pull request a week, and offers a version only a week after its
-release. Projects use this repository's own actions and workflows at `@v1`: same owner, and a
+release.
+
+Projects use this repository's own actions and workflows at `@v1`: same owner, and a
 SHA would turn every change here into a pull request everywhere. `build.yml` names its three
 actions by commit instead (see [Releasing](#releasing)).
 
@@ -96,7 +100,9 @@ feat/async-instrumentation   0.3.1-feat-async-instrumentation-SNAPSHOT
 
 Run it after the step that sets the JDK up and before `deploy`. `actions/setup-java` keys its
 Maven cache on the poms' contents, so rewriting them earlier misses that cache on every branch
-but the default one. The action leaves the poms rewritten in the workspace; nothing commits them.
+but the default one.
+
+The action leaves the poms rewritten in the workspace; nothing commits them.
 On the default branch it rewrites nothing, since the version stays what the pom says, and
 Maven does not start.
 
@@ -128,8 +134,8 @@ cd ../my-lib
 ```
 
 On the integration branch that is a plain `mvn install`. On any other branch it rewrites the
-poms, installs, and puts them back — unlike CI, this runs in a tree someone is working in, so
-the revert is in a trap and survives a failed install or a interrupted run.
+poms, installs, and puts them back. Unlike CI, this runs in a tree someone is working in, so
+the revert is in a trap and survives a failed install or an interrupted run.
 
 Without it, `mvn install` on a feature branch writes that build over `~/.m2`'s copy of the
 integration branch's snapshot, and every project depending on it compiles against the feature
@@ -179,12 +185,13 @@ changed. Put it first after the checkout, which needs the full history:
 
 A subject passes as `type(scope)!: description`, scope and `!` optional, with the type one of
 `feat fix perf refactor docs test build ci chore style revert`. A scope, when given, is letters,
-digits, `_` and `-` only: what `conventional-commits-version-policy` 1.0.9 parses by default. A
-slash, a dot or a comma-separated list would pass a laxer check but not that policy, which would
-then derive a patch from the subject regardless of what it changed. Merge commits are skipped,
-and so are `[release] …` subjects, which the release plugin wrote before release commits became
-conventional and which still follow the last tag in older repositories. `git revert` writes
-`Revert "feat: …"`, which fails; reword it to `revert: …`.
+digits, `_` and `-` only: what `conventional-commits-version-policy` 1.0.9 parses by default.
+
+A slash, a dot or a comma-separated list would pass a laxer check but not that policy, which would
+then derive a patch from the subject regardless of what it changed.
+
+Merge commits are skipped, and so are `[release] …` subjects, since older release commits use that
+form. `git revert` writes `Revert "feat: …"`, which fails; reword it to `revert: …`.
 
 Only what the push brought is checked, never older history:
 
@@ -237,11 +244,13 @@ published in between goes with it, restorable for 30 days.
 
 No build pulls an old dev image, so an image's plain snapshot tags need no release to go. When
 every tagged version of an image is stale, the newest stays: GitHub refuses to delete an image's
-last tagged version, and an image without tags is never pruned again. The images a kept
-multi-arch index lists come from the registry's manifest of each kept tagged version, read with
-a pull token from the same classic token. The newest untagged version that would otherwise go
-stays, so the image a build moved a tag away from can still be rolled back to. An image package
-without any tag is left alone.
+last tagged version, and an image without tags is never pruned again.
+
+The images a kept multi-arch index lists come from the registry's manifest of each kept tagged
+version, read with a pull token from the same classic token.
+
+The newest untagged version that would otherwise go stays, so the image a build moved a tag away
+from can still be rolled back to. An image package without any tag is left alone.
 
 Nothing is deleted when the branch list lacks the default branch, or when more versions are
 stale than the cap of 50. Only this repository's packages are touched. Every decision
@@ -277,7 +286,7 @@ GH_TOKEN=<classic token> package-prune/prune.sh --owner osslabz --repository <re
 | `default-branch` | `dev` | The branch that publishes the plain snapshot. A branch list without it deletes nothing. |
 | `mode` | `dry-run` | `dry-run` logs what would go; `delete` deletes it. |
 | `token` | `github.token` | Reads packages and branches, and deletes in `delete` mode. A classic token, see above. |
-| `owner` | `github.repository_owner` | The organisation or user that owns the packages. |
+| `owner` | `github.repository_owner` | The organization or user that owns the packages. |
 | `repository` | `github.event.repository.name` | The repository whose packages are pruned. |
 
 ## build
@@ -352,7 +361,7 @@ A Spring Boot application whose image the same Maven run builds:
 ```
 
 Triggers and concurrency stay in the caller. A newer push cancels a running branch build; a
-run on `dev` is never cancelled, so two deploys of one snapshot coordinate never overlap.
+run on `dev` is never canceled, so two deploys of one snapshot coordinate never overlap.
 
 | Input | Default | |
 | --- | --- | --- |
@@ -403,7 +412,7 @@ The steps, and why each is there:
 | `install-system-packages` | Only with `system-packages`. The names are checked first, so no option reaches `apt-get`. |
 | `brew-cache-key` | Only with `brew-packages`. Reads each formula's version and revision from Homebrew's API and hashes them, behind the runner's `ImageOS`, into the cache key. A runner without `ImageOS` fails here. |
 | `restore-brew-packages` | Only with `brew-packages`. Brings back `/home/linuxbrew/.linuxbrew` without brew's own code: the kegs' RPATHs point into `opt/`, so `Cellar/` alone would not load. A hit skips `install-brew-packages` and `save-brew-packages`. |
-| `install-brew-packages` | Only with `brew-packages`. Homebrew comes with the runner at `/home/linuxbrew`, off `PATH`, and stays off it: the formulae's binaries would shadow the system's in the Maven run. Names are checked like the apt ones. The runner image sets `HOMEBREW_NO_AUTO_UPDATE`, which keeps the formula data the image was built with; the step clears it, so formula data comes from Homebrew's API on every install and the bottles are the latest. The installed prefix is cached (`brew-cache-key`, `restore-brew-packages`, `save-brew-packages`): pouring the formulae and their dependencies took three minutes, a restore takes seconds and skips brew. The key holds the requested formulae's versions from Homebrew's API and the runner's `ImageOS`, so a new version or a runner move installs once more. Dependabot branches restore but never save. |
+| `install-brew-packages` | Only with `brew-packages`. Homebrew comes with the runner at `/home/linuxbrew`, off `PATH`, and stays off it: the formulae's binaries would shadow the system's in the Maven run. Names are checked like the apt ones. The runner image sets `HOMEBREW_NO_AUTO_UPDATE`, which keeps the formula data the image was built with; the step clears it, so formula data comes from Homebrew's API on every install and the bottles are the latest. The installed prefix is cached (`brew-cache-key`, `restore-brew-packages`, `save-brew-packages`): a restore skips brew entirely. The key holds the requested formulae's versions from Homebrew's API and the runner's `ImageOS`, so a new version or a runner move installs once more. Dependabot branches restore but never save. |
 | `save-brew-packages` | Only after a miss, and not on a Dependabot branch, whose entry would be readable from that branch only. Runs before the Maven build, so a red build still keeps the entry. |
 | `setup-jdk` | JDK, Maven cache and the target's server. Dependabot branches read the cache but never save to it: their poms miss it, and the entry would be readable from that branch only. For Central, `central.sonatype.com` is declared as the server's origin. Maven 3.10 sends a server's credentials only to the origins of the repositories with its id, and `central` names Maven Central's download repository, so the upload would go without them and fail with 401. Maven 3.9 warns about the unknown element and carries on. |
 | `set-snapshot-version` | [snapshot-version](#snapshot-version), after `setup-jdk`, whose cache key hashes the poms. |
@@ -459,7 +468,7 @@ Publishing to GitHub Packages instead, with tests skipped in the release's build
       packages-token: ${{ secrets.PAT_ORG_ACCESS }}
 ```
 
-Secrets are passed by name: `secrets: inherit` does not cross organisations, and naming them
+Secrets are passed by name: `secrets: inherit` does not cross organizations, and naming them
 hands the workflow no more than it uses. The caller's `permissions` must cover both jobs,
 because a called workflow can only lower them.
 
@@ -546,16 +555,17 @@ uses `GITHUB_TOKEN` with the caller's `permissions` and no secrets.
 
 What merges, checked per dependency so a group merges only when every update in it would:
 Maven and npm patch and minor updates, and every GitHub Actions update except a major of this
-repository's own workflows, which waits for a human like a Maven major does. `build-on-push`
-runs `build.yml` but never `release.yml` or this workflow, so a breaking major would still go
-green. The list is positive: an update without readable metadata never merges, nor does any
-other ecosystem.
+repository's own workflows, which waits for a human like a Maven major does.
+
+`build-on-push` runs `build.yml` but never `release.yml` or this workflow, so a breaking major
+would still go green. The list is positive: an update without readable metadata never merges, nor
+does any other ecosystem.
 
 | Job / step | Why |
 | --- | --- |
 | `check-update` | Read-only and runs nothing third-party, so the decision is made before any job holds `contents: write` or `pull-requests: write`. Finds the open pull request from the build's branch and leaves it unless Dependabot opened it into `dev`, its head and the last of its commits are still the commit the build covered, and every commit in it is Dependabot's and verified. A newer head waits for its own build. Reads the update metadata from the YAML block Dependabot writes into the commit message, since `fetch-metadata` needs a `pull_request` event. Leaving a pull request to a human ends green. |
 | job `if` | Only a green `push` build of a `dependabot/` branch of this repository that Dependabot pushed. A human's push to the branch leaves the merge to a human. A re-run keeps the actor. |
-| `merge` concurrency | Scoped to the head branch: a newer build's merge attempt replaces an older one instead of racing it. Job-level and left off `build-merged-dev`, so cancelling an attempt here never cancels the dispatch that follows one that already succeeded. |
+| `merge` concurrency | Scoped to the head branch: a newer build's merge attempt replaces an older one instead of racing it. Job-level and left off `build-merged-dev`, so canceling an attempt here never cancels the dispatch that follows one that already succeeded. |
 | approve | After the green build, so a red pull request never shows as approved. The repository must allow Actions to approve pull requests. |
 | merge | `--rebase` keeps history linear and Dependabot's conventional subject, which squash would replace with the title. `--match-head-commit` refuses a head the build did not cover. When another merge lands a moment earlier, GitHub refuses with "Base branch was modified"; that refusal alone is retried, three attempts ten seconds apart. |
 | `build-merged-dev` | Dispatches `build-on-push.yml` on `dev` after a merge. The merge rebased the pull request onto whatever `dev` had become, a combination nobody built, and pushed it with `GITHUB_TOKEN`, which starts no workflow. A job of its own, so `actions: write` stays away from the jobs that read and merge the pull request. |
@@ -566,8 +576,8 @@ new build, or a merge by hand.
 
 ## dependabot-auto-merge
 
-The `pull_request`-triggered predecessor, kept for callers that have not switched: its merge
-job holds a runner for the whole build. The caller:
+The `pull_request`-triggered variant: its merge job holds a runner for the whole build. The
+caller:
 
 ```yaml
 name: dependabot-auto-merge
@@ -595,7 +605,8 @@ does, and no Actions secrets, which this workflow does not use.
 | `timeout-minutes` | `40` | The merge job's time limit. It waits for the build, so a caller that raises the build's `timeout-minutes` raises this one above it. |
 
 What merges: Maven patch and minor updates, and every GitHub Actions update, except a major of
-this repository's own workflows, which waits for a human like a Maven major does:
+this repository's own workflows, which waits for a human like a Maven major does.
+
 `build-on-push` runs `build.yml` but never `release.yml` or `dependabot-auto-merge.yml`, so a
 breaking major would still go green. The list is positive: an update whose metadata could not
 be read has no ecosystem and never merges.
@@ -604,8 +615,8 @@ be read has no ecosystem and never merges.
 | --- | --- |
 | `metadata` | Runs `fetch-metadata` in its own, read-only job, so the ecosystem and update type are known before the job that holds `contents: write` and `pull-requests: write` starts. |
 | job `if` | Only pull requests opened and pushed by Dependabot. A human's push to one leaves the merge to a human. Repeated on `merge` rather than relied on through `needs`, so a mis-triggered run reads as a skip, not a failure. |
-| `merge` concurrency | Scoped to the pull request: a Dependabot push that supersedes an in-progress merge attempt cancels it instead of racing it. Job-level and left off `build-merged-dev`, so cancelling an attempt here never cancels the dispatch that follows one that already succeeded. |
-| wait for the build | Polls up to five minutes for the head commit's `build-on-push` run, which may not exist yet, then watches it. Not `gh pr checks --watch`, which counts this job as pending and would wait for itself. A red or cancelled build fails the job and the pull request stays open. |
+| `merge` concurrency | Scoped to the pull request: a Dependabot push that supersedes an in-progress merge attempt cancels it instead of racing it. Job-level and left off `build-merged-dev`, so canceling an attempt here never cancels the dispatch that follows one that already succeeded. |
+| wait for the build | Polls up to five minutes for the head commit's `build-on-push` run, which may not exist yet, then watches it. Not `gh pr checks --watch`, which counts this job as pending and would wait for itself. A red or canceled build fails the job and the pull request stays open. |
 | approve | After the green build, so a red pull request never shows as approved. The repository must allow Actions to approve pull requests. |
 | merge | `--rebase` keeps history linear and Dependabot's conventional subject, which squash would replace with the title. `--match-head-commit` refuses a head the build did not cover. |
 
@@ -638,20 +649,25 @@ Moving `v1` changes every caller's next run at once. A change a caller has to ad
 
 `build.yml` runs `commit-subject-check`, `snapshot-version` and `package-prune` at the commit
 its `uses:` lines name, not at `@v1`: `uses:` takes no expression, so a reusable workflow
-cannot name the commit it runs from. A change to any of them lands first; a second commit
-points `build.yml` at it. `test/build-workflow.sh` fails while it lags behind, so the two
-commits push together: `test.yml` runs on the pushed head, and a push that stops at the
-action's commit alone leaves that head red until the pin-bumping commit joins it.
+cannot name the commit it runs from.
+
+A change to any of them lands first; a second commit points `build.yml` at it.
+`test/build-workflow.sh` fails while it lags behind, so the two commits push together: `test.yml`
+runs on the pushed head, and a push that stops at the action's commit alone leaves that head red
+until the pin-bumping commit joins it.
 
 ## Tests
 
 `test.yml` runs on every push: the scripts' tests (`snapshot-version/test/run.sh`,
 `commit-subject-check/test/run.sh`, bash and git only; `package-prune/test/run.sh`, against
-stubs of `gh` and `curl`); `test/build-workflow.sh`, which runs `build.yml`'s shell steps
-against stubs for `mvn`, `docker`, `sudo`, `brew` and `curl`, checks its pinned actions and
-needs `yq`;
-`test/dependabot-merge-workflow.sh`, which runs `dependabot-merge-on-build.yml`'s shell steps
-against a stub `gh` and needs `yq`, which the runner provides; `snapshot-version` and
-`commit-subject-check` run the way a caller runs them; `commit-subject-check` on this repository's own pushes;
-actionlint over every workflow; and shellcheck over the scripts. Both linters are downloaded
-and checked against their published checksums.
+stubs of `gh` and `curl`).
+
+It also runs `test/build-workflow.sh`, which runs `build.yml`'s shell steps against stubs for
+`mvn`, `docker`, `sudo`, `brew` and `curl`, checks its pinned actions and needs `yq`. Likewise
+`test/dependabot-merge-workflow.sh` runs `dependabot-merge-on-build.yml`'s shell steps against a
+stub `gh` and needs `yq`, which the runner provides.
+
+`snapshot-version` and `commit-subject-check` run the way a caller runs them, and
+`commit-subject-check` checks this repository's own pushes. actionlint runs over every workflow
+and shellcheck over the scripts; both are downloaded and checked against their published
+checksums.
