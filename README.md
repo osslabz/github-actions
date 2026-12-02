@@ -671,3 +671,7 @@ stub `gh` and needs `yq`, which the runner provides.
 `commit-subject-check` checks this repository's own pushes. actionlint runs over every workflow
 and shellcheck over the scripts; both are downloaded and checked against their published
 checksums.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
