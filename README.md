@@ -1,7 +1,7 @@
 # github-actions
 
-![GitHub](https://img.shields.io/github/license/osslabz/github-actions)
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/osslabz/github-actions/test.yml?branch=main&label=tests&logo=git)
+[![License](https://img.shields.io/github/license/osslabz/github-actions)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/osslabz/github-actions/test.yml?branch=main&label=build&logo=git)](https://github.com/osslabz/github-actions/actions/workflows/test.yml)
 
 Shared CI for Maven projects across the owner's organisations: composite actions and reusable
 workflows. Public because a private repository's actions and workflows cannot be used from
