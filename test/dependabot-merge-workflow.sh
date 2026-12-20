@@ -212,7 +212,7 @@ expect_left "$MAVEN_BRANCH" "carries no update metadata"
 echo "checking the merge approves, then rebases exactly the built commit"
 echo ok > "$API/merge-results"
 run_step merge PR_URL="$URL" HEAD_SHA="$SHA" || fail "the merge failed"
-diff <(printf '%s\n' "pr review --approve $URL" "pr merge --rebase --match-head-commit $SHA $URL") \
+diff <(printf '%s\n' "pr review --approve $URL" "pr merge --rebase --delete-branch --match-head-commit $SHA $URL") \
     "$API/calls" || fail "unexpected gh calls"
 grep -qx merged=true "$WORK/output" || fail "expected merged=true"
 

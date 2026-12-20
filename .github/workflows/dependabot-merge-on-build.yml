@@ -135,7 +135,7 @@ jobs:
         run: |
           gh pr review --approve "$PR_URL"
           for attempt in 1 2 3; do
-            if output="$(gh pr merge --rebase --match-head-commit "$HEAD_SHA" "$PR_URL" 2>&1)"; then
+            if output="$(gh pr merge --rebase --delete-branch --match-head-commit "$HEAD_SHA" "$PR_URL" 2>&1)"; then
               echo "$output"
               echo "merged=true" >> "$GITHUB_OUTPUT"
               exit 0
